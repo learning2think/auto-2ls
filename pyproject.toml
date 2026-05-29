@@ -5,7 +5,24 @@ description = "Small everyday automation tools for boring repetitive tasks."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Local Codex" }]
+license = "MIT"
+keywords = ["automation", "cli", "productivity", "ocr", "docx", "files"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: English",
+    "Natural Language :: Russian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
 
 [project.scripts]
 auto-tools = "auto_tools.cli:main"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]

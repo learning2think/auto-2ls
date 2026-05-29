@@ -4,7 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from .commands import backups, duplicates, files, notes, text, timer
+from . import __version__
+from .commands import backups, documents, duplicates, files, notes, ocr, text, timer
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -12,6 +13,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="auto-tools",
         description="Everyday automation tools for long, boring tasks.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     sort_parser = subparsers.add_parser("sort-files", help="Sort files into folders by type.")
@@ -58,6 +60,31 @@ def build_parser() -> argparse.ArgumentParser:
     todo_parser.add_argument("--recursive", action="store_true", help="Scan nested folders.")
     todo_parser.set_defaults(func=text.collect_todos)
 
+    docx_text_parser = subparsers.add_parser("docx-text", help="Extract plain text from a DOCX file.")
+    docx_text_parser.add_argument("file", type=Path, help="DOCX file to read.")
+    docx_text_parser.add_argument("--output", type=Path, help="Optional TXT file to write.")
+    docx_text_parser.set_defaults(func=documents.extract_docx_text)
+
+    docx_search_parser = subparsers.add_parser("docx-search", help="Search text inside DOCX files.")
+    docx_search_parser.add_argument("folder", type=Path, help="Folder with DOCX files.")
+    docx_search_parser.add_argument("query", help="Text to search for.")
+    docx_search_parser.add_argument("--recursive", action="store_true", help="Scan nested folders.")
+    docx_search_parser.set_defaults(func=documents.search_docx)
+
+    docx_collect_parser = subparsers.add_parser("docx-collect", help="Collect DOCX/TXT files into one TXT file.")
+    docx_collect_parser.add_argument("output", type=Path, help="Combined TXT file to write.")
+    docx_collect_parser.add_argument("inputs", type=Path, nargs="+", help="DOCX/TXT files or folders.")
+    docx_collect_parser.add_argument("--recursive", action="store_true", help="Read files from nested folders.")
+    docx_collect_parser.set_defaults(func=documents.collect_documents)
+
+    ocr_parser = subparsers.add_parser("ocr", help="Convert a photo or scanned image to text with Tesseract OCR.")
+    ocr_parser.add_argument("image", type=Path, help="Image file to recognize.")
+    ocr_parser.add_argument("--output", type=Path, help="Optional TXT file to write.")
+    ocr_parser.add_argument("--lang", default="rus+eng", help="OCR language, for example rus, eng, or rus+eng.")
+    ocr_parser.add_argument("--psm", default="6", help="Tesseract page segmentation mode.")
+    ocr_parser.add_argument("--tesseract", type=Path, help="Path to tesseract.exe if it is not in PATH.")
+    ocr_parser.set_defaults(func=ocr.image_to_text)
+
     return parser
 
 
@@ -76,4 +103,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

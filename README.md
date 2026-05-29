@@ -1,6 +1,6 @@
 # Daily Auto Tools
 
-Набор маленьких программ для автоматизации скучных бытовых задач: разобрать папку, переименовать много файлов, найти дубли, сделать zip-бэкап, записать быструю заметку, собрать TODO и запустить фокус-таймер.
+Набор маленьких программ для автоматизации скучных бытовых задач: разобрать папку, переименовать много файлов, найти дубли, сделать zip-бэкап, записать быструю заметку, собрать TODO, вытащить текст из DOCX, распознать текст с фото и запустить фокус-таймер.
 
 Проект написан на Python и не требует внешних библиотек.
 
@@ -16,6 +16,14 @@ python -m auto_tools --help
 python -m pip install -e .
 auto-tools --help
 ```
+
+## Проверка проекта
+
+```powershell
+python scripts/dev.py check
+```
+
+Эта команда компилирует модули, запускает тесты и проверяет, что CLI стартует.
 
 ## Команды
 
@@ -84,6 +92,49 @@ python -m auto_tools timer 25 --message "Пора сделать перерыв"
 python -m auto_tools todo "." --recursive
 ```
 
+### Вытащить текст из DOCX
+
+```powershell
+python -m auto_tools docx-text "C:\Docs\contract.docx"
+python -m auto_tools docx-text "C:\Docs\contract.docx" --output "C:\Docs\contract.txt"
+```
+
+Команда не требует Microsoft Word и внешних библиотек.
+
+### Найти текст внутри DOCX-файлов
+
+```powershell
+python -m auto_tools docx-search "C:\Docs" "счет" --recursive
+```
+
+### Собрать DOCX/TXT/MD в один текстовый файл
+
+```powershell
+python -m auto_tools docx-collect "C:\Docs\all_notes.txt" "C:\Docs" --recursive
+```
+
+Удобно, когда нужно быстро собрать материалы из разных документов в один файл для поиска, архива или дальнейшей обработки.
+
+### Преобразовать фото или скан в текст
+
+Для OCR нужен установленный Tesseract. На Windows можно попробовать:
+
+```powershell
+winget install UB-Mannheim.TesseractOCR
+```
+
+После установки:
+
+```powershell
+python -m auto_tools ocr "C:\Scans\page.jpg" --output "C:\Scans\page.txt"
+```
+
+По умолчанию используется русский и английский языки: `--lang rus+eng`. Если `tesseract.exe` установлен, но не найден автоматически:
+
+```powershell
+python -m auto_tools ocr "C:\Scans\page.jpg" --tesseract "C:\Program Files\Tesseract-OCR\tesseract.exe"
+```
+
 ## Идеи для следующих программ
 
 - автоматическое создание структуры папок для нового проекта;
@@ -92,3 +143,6 @@ python -m auto_tools todo "." --recursive
 - очистка старых скриншотов и временных архивов;
 - маленький локальный планировщик повторяющихся задач.
 
+## Лицензия
+
+MIT. Можно свободно использовать, менять и развивать.
