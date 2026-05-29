@@ -1,0 +1,11 @@
+[project]
+name = "daily-auto-tools"
+version = "0.1.0"
+description = "Small everyday automation tools for boring repetitive tasks."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Local Codex" }]
+
+[project.scripts]
+auto-tools = "auto_tools.cli:main"
+
