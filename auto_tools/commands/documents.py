@@ -5,6 +5,8 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+from auto_tools.console import empty, section, success, summary, table
+
 
 WORD_NAMESPACE = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 TEXT_EXTENSIONS = {".txt", ".md"}
@@ -77,7 +79,8 @@ def extract_docx_text(args) -> int:
         output = args.output.expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text + ("\n" if text else ""), encoding="utf-8")
-        print(f"Wrote {output}")
+        success("DOCX text extracted.")
+        summary((("Input", args.file), ("Output", output), ("Characters", len(text))))
     else:
         print(text)
     return 0
@@ -90,17 +93,21 @@ def search_docx(args) -> int:
 
     query = args.query.casefold()
     iterator = folder.rglob("*.docx") if args.recursive else folder.glob("*.docx")
-    found = 0
+    rows = []
     for path in sorted(iterator):
         text = _read_docx_text(path)
         lines = text.splitlines()
         for number, line in enumerate(lines, start=1):
             if query in line.casefold():
                 snippet = re.sub(r"\s+", " ", line).strip()
-                print(f"{path}:{number}: {snippet}")
-                found += 1
+                rows.append((path, number, snippet))
 
-    print(f"Found {found} match(es).")
+    if rows:
+        section("DOCX search results")
+        table(("File", "Line", "Text"), rows)
+    else:
+        empty("No DOCX matches found.")
+    summary((("Query", args.query), ("Matches", len(rows))))
     return 0
 
 
@@ -108,7 +115,7 @@ def collect_documents(args) -> int:
     output = args.output.expanduser().resolve()
     paths = _document_paths(args.inputs, args.recursive)
     if not paths:
-        print("No supported documents found.")
+        empty("No supported documents found.")
         return 0
 
     sections: list[str] = []
@@ -121,7 +128,6 @@ def collect_documents(args) -> int:
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n\n---\n\n".join(sections) + "\n", encoding="utf-8")
-    print(f"Wrote {output}")
-    print(f"Collected {len(paths)} document(s).")
+    success("Documents collected.")
+    summary((("Output", output), ("Documents", len(paths))))
     return 0
-

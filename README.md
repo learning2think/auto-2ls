@@ -1,148 +1,194 @@
-# Daily Auto Tools
+﻿# Daily Auto Tools
 
-Набор маленьких программ для автоматизации скучных бытовых задач: разобрать папку, переименовать много файлов, найти дубли, сделать zip-бэкап, записать быструю заметку, собрать TODO, вытащить текст из DOCX, распознать текст с фото и запустить фокус-таймер.
+Daily Auto Tools - это персональная CLI-утилита для скучных задач: разбор папок, бэкапы, поиск дублей, DOCX/OCR, манифесты файлов, массовая замена текста, JSON, заметки и проверки окружения.
 
-Проект написан на Python и не требует внешних библиотек.
+Проект написан на Python, работает без обязательных внешних библиотек и рассчитан в первую очередь на Windows.
 
-## Быстрый запуск
+## Установка
+
+Быстрый запуск из папки проекта:
 
 ```powershell
 python -m auto_tools --help
 ```
 
-Если захочется установить CLI-команду `auto-tools`:
+Установка команды `auto-tools`:
 
 ```powershell
 python -m pip install -e .
 auto-tools --help
 ```
 
-## Проверка проекта
+Проверка проекта:
 
 ```powershell
 python scripts/dev.py check
 ```
 
-Эта команда компилирует модули, запускает тесты и проверяет, что CLI стартует.
+## 5 Главных Сценариев
 
-## Команды
-
-### Разобрать файлы по типам
+### 1. Безопасно разобрать Downloads
 
 ```powershell
 python -m auto_tools sort-files "C:\Users\acer\Downloads" --dry-run
 python -m auto_tools sort-files "C:\Users\acer\Downloads"
 ```
 
-Файлы будут разложены по папкам `images`, `documents`, `archives`, `video`, `audio`, `code`, `other` и так далее.
-
-### Массово переименовать файлы
+### 2. Найти старые файлы перед очисткой
 
 ```powershell
-python -m auto_tools rename "C:\Temp\photos" --prefix vacation --dry-run
-python -m auto_tools rename "C:\Temp\photos" --prefix vacation
+python -m auto_tools old-files "C:\Users\acer\Downloads" --days 30 --recursive --dry-run
 ```
 
-Пример результата: `vacation_001.jpg`, `vacation_002.jpg`, `vacation_003.jpg`.
-
-### Найти дубликаты
+### 3. Сделать бэкап и проверить его
 
 ```powershell
-python -m auto_tools find-dupes "C:\Users\acer\Downloads" --recursive
+python -m auto_tools backup "C:\Work\project" "D:\Backups"
+python -m auto_tools manifest-create "C:\Work\project" "D:\Backups\project.json"
+python -m auto_tools manifest-check "D:\Backups\project.json" --folder "C:\Work\project"
 ```
 
-Удалить лишние копии, оставив первый файл:
+### 4. Вытащить текст из документов
 
 ```powershell
-python -m auto_tools find-dupes "C:\Users\acer\Downloads" --recursive --delete
-```
-
-### Удалить пустые папки
-
-```powershell
-python -m auto_tools clean-empty "C:\Temp" --dry-run
-python -m auto_tools clean-empty "C:\Temp"
-```
-
-### Сделать zip-бэкап
-
-```powershell
-python -m auto_tools backup "C:\Work\project" "C:\Backups"
-```
-
-Архив получит имя с датой и временем.
-
-### Быстрая заметка в дневной лог
-
-```powershell
-python -m auto_tools note Купил домен, завтра настроить DNS
-```
-
-Заметка будет добавлена в `notes/YYYY-MM-DD.md`.
-
-### Фокус-таймер
-
-```powershell
-python -m auto_tools timer 25 --message "Пора сделать перерыв"
-```
-
-### Собрать TODO/FIXME из файлов
-
-```powershell
-python -m auto_tools todo "." --recursive
-```
-
-### Вытащить текст из DOCX
-
-```powershell
-python -m auto_tools docx-text "C:\Docs\contract.docx"
 python -m auto_tools docx-text "C:\Docs\contract.docx" --output "C:\Docs\contract.txt"
+python -m auto_tools ocr "C:\Scans\page.jpg" --output "C:\Scans\page.txt"
 ```
 
-Команда не требует Microsoft Word и внешних библиотек.
-
-### Найти текст внутри DOCX-файлов
+### 5. Проверить окружение и конфиг
 
 ```powershell
-python -m auto_tools docx-search "C:\Docs" "счет" --recursive
+python -m auto_tools doctor
+python -m auto_tools config-init --dry-run
+python -m auto_tools config-show
 ```
 
-### Собрать DOCX/TXT/MD в один текстовый файл
+## Конфигурация
+
+Daily Auto Tools ищет `auto-tools.toml` в таком порядке:
+
+1. путь из переменной окружения `AUTO_TOOLS_CONFIG`;
+2. `auto-tools.toml` в текущей папке;
+3. `~/auto-tools.toml`.
+
+Создать стартовый конфиг:
 
 ```powershell
-python -m auto_tools docx-collect "C:\Docs\all_notes.txt" "C:\Docs" --recursive
+python -m auto_tools config-init --dry-run
+python -m auto_tools config-init
 ```
 
-Удобно, когда нужно быстро собрать материалы из разных документов в один файл для поиска, архива или дальнейшей обработки.
+Поддерживаемые настройки:
 
-### Преобразовать фото или скан в текст
+```toml
+[paths]
+notes_dir = "notes"
+backup_dir = "D:/Backups"
 
-Для OCR нужен установленный Tesseract. На Windows можно попробовать:
+[ocr]
+lang = "rus+eng"
+
+[output]
+color = "auto"
+
+[replace_text]
+extensions = [".txt", ".md", ".py", ".json"]
+
+[profiles]
+downloads = "~/Downloads"
+work = "~/Documents"
+screenshots = "~/Pictures/Screenshots"
+```
+
+Явные аргументы CLI имеют приоритет над конфигом.
+
+## Безопасность
+
+- Массовые операции поддерживают `--dry-run`, если могут изменить много файлов.
+- Удаление выполняется только через явный флаг `--delete`.
+- Команды показывают таблицу планируемых изменений и блок `Summary`.
+- Имена создаваемых файлов защищены от случайного перезаписывания там, где это нужно.
+- `docx-text` и `ocr` без `--output` выводят сырой текст, чтобы его можно было перенаправлять.
+
+## Вывод И Цвета
+
+Вывод использует единый стиль: `[OK]`, `[WARN]`, `[ERROR]`, таблицы и `Summary`.
+
+```powershell
+python -m auto_tools --color always folder-report "C:\Users\acer\Downloads"
+python -m auto_tools --no-color folder-report "C:\Users\acer\Downloads"
+```
+
+Также поддерживается стандартная переменная `NO_COLOR=1`.
+
+## Команды
+
+| Команда | Назначение |
+| --- | --- |
+| `doctor` | Проверить Python, PATH, Git, GitHub CLI, Tesseract и кодировку терминала. |
+| `config-init` | Создать стартовый `auto-tools.toml`. |
+| `config-show` | Показать активную конфигурацию. |
+| `config-path` | Показать пути конфигурации. |
+| `sort-files` | Разобрать файлы по категориям. |
+| `rename` | Массово переименовать файлы. |
+| `clean-empty` | Удалить пустые папки. |
+| `find-dupes` | Найти или удалить дубликаты. |
+| `backup` | Создать zip-бэкап. |
+| `old-files` | Найти, перенести или удалить старые файлы. |
+| `folder-report` | Показать, что занимает место в папке. |
+| `manifest-create` | Создать манифест файлов с SHA-256. |
+| `manifest-check` | Проверить папку по манифесту. |
+| `folder-diff` | Сравнить две папки по путям и хешам. |
+| `hash-file` | Посчитать хеши файлов. |
+| `recent-files` | Показать недавно измененные файлы. |
+| `replace-text` | Заменить текст во многих файлах. |
+| `json-format` | Отформатировать или проверить JSON. |
+| `docx-text` | Извлечь текст из DOCX. |
+| `docx-search` | Найти текст внутри DOCX. |
+| `docx-collect` | Собрать DOCX/TXT/MD в один файл. |
+| `ocr` | Распознать текст на изображении через Tesseract. |
+| `note` | Добавить заметку в дневной лог. |
+| `timer` | Запустить фокус-таймер. |
+| `todo` | Собрать TODO/FIXME из файлов. |
+
+Подробный справочник: [docs/commands.md](docs/commands.md).
+
+## Troubleshooting
+
+### `tesseract` не найден
+
+Установи Tesseract:
 
 ```powershell
 winget install UB-Mannheim.TesseractOCR
 ```
 
-После установки:
-
-```powershell
-python -m auto_tools ocr "C:\Scans\page.jpg" --output "C:\Scans\page.txt"
-```
-
-По умолчанию используется русский и английский языки: `--lang rus+eng`. Если `tesseract.exe` установлен, но не найден автоматически:
+Или передай путь явно:
 
 ```powershell
 python -m auto_tools ocr "C:\Scans\page.jpg" --tesseract "C:\Program Files\Tesseract-OCR\tesseract.exe"
 ```
 
-## Идеи для следующих программ
+### GitHub CLI не найден
 
-- автоматическое создание структуры папок для нового проекта;
-- мониторинг папки Downloads и авторазбор новых файлов;
-- генератор отчетов по времени изменения файлов;
-- очистка старых скриншотов и временных архивов;
-- маленький локальный планировщик повторяющихся задач.
+```powershell
+winget install GitHub.cli
+```
+
+Если `gh` установлен, но не виден, проверь PATH или запусти `doctor`.
+
+### Русский текст выглядит странно
+
+Файлы документации сохранены в UTF-8. В старом PowerShell можно переключить вывод:
+
+```powershell
+chcp 65001
+```
+
+## Roadmap
+
+См. [docs/roadmap.md](docs/roadmap.md).
 
 ## Лицензия
 
-MIT. Можно свободно использовать, менять и развивать.
+MIT.

@@ -4,6 +4,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from auto_tools.config import get_config
+from auto_tools.console import success, summary, warning
+
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 
@@ -36,10 +39,13 @@ def image_to_text(args) -> int:
 
     tesseract = _find_tesseract(args.tesseract)
     if not tesseract:
-        print("Tesseract OCR was not found.")
-        print("Install it, then rerun this command. On Windows you can try:")
-        print("  winget install UB-Mannheim.TesseractOCR")
-        print("If it is already installed, pass its path with --tesseract \"C:\\Program Files\\Tesseract-OCR\\tesseract.exe\"")
+        warning("Tesseract OCR was not found.")
+        summary(
+            (
+                ("Install", "winget install UB-Mannheim.TesseractOCR"),
+                ("Custom path", '--tesseract "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"'),
+            )
+        )
         return 2
 
     command = [
@@ -47,7 +53,7 @@ def image_to_text(args) -> int:
         str(image),
         "stdout",
         "-l",
-        args.lang,
+        args.lang or get_config(args).ocr_lang,
         "--psm",
         str(args.psm),
     ]
@@ -61,8 +67,8 @@ def image_to_text(args) -> int:
         output = args.output.expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text + ("\n" if text else ""), encoding="utf-8")
-        print(f"Wrote {output}")
+        success("OCR text written.")
+        summary((("Image", image), ("Output", output), ("Characters", len(text))))
     else:
         print(text)
     return 0
-

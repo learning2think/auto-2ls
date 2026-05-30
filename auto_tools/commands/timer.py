@@ -15,7 +15,6 @@ def run_timer(args) -> int:
         print(f"\r{minutes:02d}:{seconds:02d}", end="", flush=True)
         time.sleep(min(1, remaining))
 
-    print(f"\r{args.message}")
+    print(f"\r[OK] {args.message}")
     print("\a", end="")
     return 0
-

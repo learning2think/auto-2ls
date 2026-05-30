@@ -4,10 +4,16 @@ from datetime import datetime
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from auto_tools.config import get_config
+from auto_tools.console import success, summary
+
 
 def backup(args) -> int:
     source = args.source.expanduser().resolve()
-    destination = args.destination.expanduser().resolve()
+    destination_arg = args.destination or get_config(args).backup_dir
+    if destination_arg is None:
+        raise ValueError("backup destination is required unless paths.backup_dir is set in config")
+    destination = destination_arg.expanduser().resolve()
     if not source.exists():
         raise FileNotFoundError(f"{source} does not exist")
 
@@ -25,7 +31,6 @@ def backup(args) -> int:
                 zip_file.write(path, arcname=path.relative_to(source.parent))
             count = len(files)
 
-    print(f"Created {archive}")
-    print(f"Packed {count} file(s).")
+    success("Backup archive created.")
+    summary((("Source", source), ("Archive", archive), ("Packed files", count)))
     return 0
-

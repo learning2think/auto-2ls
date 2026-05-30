@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import unittest
 
 from auto_tools.cli import main
@@ -7,10 +9,13 @@ from auto_tools.cli import main
 
 class CliTests(unittest.TestCase):
     def test_help_exits_successfully(self) -> None:
-        with self.assertRaises(SystemExit) as context:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as context:
             main(["--help"])
 
         self.assertEqual(context.exception.code, 0)
+        self.assertIn("Common workflows:", output.getvalue())
+        self.assertIn("auto-tools <command> --help", output.getvalue())
 
     def test_missing_file_returns_error(self) -> None:
         code = main(["ocr", "missing.jpg"])
@@ -22,3 +27,20 @@ class CliTests(unittest.TestCase):
             main(["--version"])
 
         self.assertEqual(context.exception.code, 0)
+
+    def test_command_help_has_examples(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as context:
+            main(["old-files", "--help"])
+
+        self.assertEqual(context.exception.code, 0)
+        self.assertIn("Examples:", output.getvalue())
+        self.assertIn("--dry-run", output.getvalue())
+
+    def test_config_commands_are_in_help(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+            main(["--help"])
+
+        self.assertIn("doctor", output.getvalue())
+        self.assertIn("config-show", output.getvalue())

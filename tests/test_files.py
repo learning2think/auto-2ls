@@ -31,3 +31,4 @@ class FileCommandTests(unittest.TestCase):
 
             self.assertEqual(code, 0)
             self.assertFalse(empty.exists())
+            self.assertFalse((root / "a").exists())

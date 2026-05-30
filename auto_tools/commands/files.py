@@ -3,6 +3,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from auto_tools.console import empty, section, summary, table
+
 
 CATEGORIES = {
     "images": {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".heic"},
@@ -51,19 +53,27 @@ def sort_files(args) -> int:
     iterator = folder.rglob("*") if args.recursive else folder.iterdir()
     files = [path for path in iterator if path.is_file()]
 
-    moved = 0
+    planned: list[tuple[Path, str, Path]] = []
     for source in files:
         if source.parent.name in CATEGORIES or source.parent.name == "other":
             continue
         target_dir = folder / _category_for(source)
         target = _unique_path(target_dir / source.name)
-        print(f"{source} -> {target}")
+        planned.append((source, target_dir.name, target))
+
+    if planned:
+        section("File sorting plan" if args.dry_run else "File sorting")
+        table(("Source", "Category", "Target"), planned)
+    else:
+        empty("No files to sort.")
+
+    for source, _, target in planned:
         if not args.dry_run:
+            target_dir = target.parent
             target_dir.mkdir(exist_ok=True)
             shutil.move(str(source), str(target))
-        moved += 1
 
-    print(f"{'Would move' if args.dry_run else 'Moved'} {moved} file(s).")
+    summary((("Mode", "dry run" if args.dry_run else "apply"), ("Files", len(planned))))
     return 0
 
 
@@ -71,7 +81,7 @@ def rename_files(args) -> int:
     folder = _ensure_folder(args.folder)
     files = sorted(path for path in folder.iterdir() if path.is_file())
     if not files:
-        print("No files found.")
+        empty("No files found.")
         return 0
 
     width = max(3, len(str(args.start + len(files) - 1)))
@@ -80,11 +90,11 @@ def rename_files(args) -> int:
         target = _unique_path(folder / f"{args.prefix}_{index:0{width}d}{source.suffix.lower()}")
         planned.append((source, target))
 
-    for source, target in planned:
-        print(f"{source.name} -> {target.name}")
+    section("Rename plan" if args.dry_run else "Renaming files")
+    table(("Current name", "New name"), ((source.name, target.name) for source, target in planned))
 
     if args.dry_run:
-        print(f"Would rename {len(planned)} file(s).")
+        summary((("Mode", "dry run"), ("Files", len(planned))))
         return 0
 
     temp_pairs = []
@@ -95,23 +105,29 @@ def rename_files(args) -> int:
     for temp, target in temp_pairs:
         temp.rename(target)
 
-    print(f"Renamed {len(planned)} file(s).")
+    summary((("Mode", "apply"), ("Renamed", len(planned))))
     return 0
 
 
 def clean_empty_folders(args) -> int:
     folder = _ensure_folder(args.folder)
     folders = sorted((path for path in folder.rglob("*") if path.is_dir()), key=lambda item: len(item.parts), reverse=True)
-    removed = 0
 
+    removed_paths: list[Path] = []
+    removed = 0
     for path in folders:
         if any(path.iterdir()):
             continue
-        print(f"empty: {path}")
+        removed_paths.append(path)
         if not args.dry_run:
             path.rmdir()
         removed += 1
 
-    print(f"{'Would remove' if args.dry_run else 'Removed'} {removed} empty folder(s).")
-    return 0
+    if removed_paths:
+        section("Empty folders" if args.dry_run else "Removing empty folders")
+        table(("Folder",), ((path,) for path in removed_paths))
+    else:
+        empty("No empty folders found.")
 
+    summary((("Mode", "dry run" if args.dry_run else "apply"), ("Folders", removed)))
+    return 0

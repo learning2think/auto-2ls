@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from auto_tools.console import empty, section, summary, table
+
 
 TEXT_EXTENSIONS = {
     ".bat",
@@ -28,7 +30,7 @@ def collect_todos(args) -> int:
         raise NotADirectoryError(f"{folder} is not a folder")
 
     iterator = folder.rglob("*") if args.recursive else folder.iterdir()
-    found = 0
+    rows = []
     for path in iterator:
         if not path.is_file() or path.suffix.lower() not in TEXT_EXTENSIONS:
             continue
@@ -39,9 +41,12 @@ def collect_todos(args) -> int:
         for number, line in enumerate(lines, start=1):
             upper_line = line.upper()
             if "TODO" in upper_line or "FIXME" in upper_line:
-                print(f"{path}:{number}: {line.strip()}")
-                found += 1
+                rows.append((path, number, line.strip()))
 
-    print(f"Found {found} TODO/FIXME line(s).")
+    if rows:
+        section("TODO/FIXME results")
+        table(("File", "Line", "Text"), rows)
+    else:
+        empty("No TODO/FIXME lines found.")
+    summary((("Matches", len(rows)),))
     return 0
-

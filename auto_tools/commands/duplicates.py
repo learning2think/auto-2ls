@@ -4,6 +4,8 @@ import hashlib
 from collections import defaultdict
 from pathlib import Path
 
+from auto_tools.console import empty, section, summary, table
+
 
 def _hash_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
     digest = hashlib.sha256()
@@ -33,22 +35,23 @@ def find_duplicates(args) -> int:
 
     duplicate_sets = [paths for paths in hash_groups.values() if len(paths) > 1]
     if not duplicate_sets:
-        print("No duplicates found.")
+        empty("No duplicates found.")
         return 0
 
     deleted = 0
+    rows = []
     for paths in duplicate_sets:
         keep, *copies = sorted(paths)
-        print(f"\nKeep: {keep}")
         for copy in copies:
-            print(f"Duplicate: {copy}")
+            rows.append((keep, copy))
             if args.delete:
                 copy.unlink()
                 deleted += 1
 
+    section("Duplicate files" if not args.delete else "Deleted duplicate files")
+    table(("Keep", "Duplicate"), rows)
     if args.delete:
-        print(f"\nDeleted {deleted} duplicate file(s).")
+        summary((("Mode", "delete"), ("Deleted", deleted), ("Duplicate sets", len(duplicate_sets))))
     else:
-        print("\nRun with --delete to remove duplicate copies.")
+        summary((("Mode", "report"), ("Duplicate copies", len(rows)), ("Next step", "rerun with --delete to remove copies")))
     return 0
-
