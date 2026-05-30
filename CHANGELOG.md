@@ -1,4 +1,11 @@
-﻿# Changelog
+# Changelog
+
+## 0.3.0
+
+- Added rules-based folder automation in `auto-tools.toml`.
+- Added `rules-init`, `rules-list`, and `rules-run`.
+- Added dry-run planning, first-match rule behavior, age/name/extension filters, and unique target names.
+- Updated `doctor`, `config-show`, docs, smoke checks, and tests for automation rules.
 
 ## 0.2.0
 

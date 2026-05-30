@@ -4,7 +4,6 @@ import locale
 import os
 import shutil
 import sys
-from pathlib import Path
 
 from auto_tools.config import config_as_rows, default_config_path, get_config, write_default_config
 from auto_tools.console import section, success, summary, table, warning
@@ -21,6 +20,16 @@ def doctor(args) -> int:
     for command in ("git", "gh", "tesseract"):
         path = shutil.which(command)
         checks.append((command, path or "not found", "ok" if path else "warn"))
+
+    config = get_config(args)
+    for group in config.automation.values():
+        checks.append(
+            (
+                f"automation.{group.name}.source",
+                group.source,
+                "ok" if group.source.is_dir() else "warn",
+            )
+        )
 
     section("Environment checks")
     table(("Check", "Value", "Status"), checks)

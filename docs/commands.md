@@ -13,6 +13,9 @@ python -m auto_tools --color always folder-report "C:\Users\acer\Downloads"
 - `config-init [--output PATH] [--force] [--dry-run]` - создает стартовый TOML-конфиг.
 - `config-show` - показывает активный конфиг и значения по умолчанию.
 - `config-path` - показывает активный и стандартный путь конфига.
+- `rules-init [--output PATH] [--force] [--dry-run]` - создает или показывает пример секции automation.
+- `rules-list [GROUP]` - показывает automation-группы и правила.
+- `rules-run GROUP [--dry-run] [--limit N]` - вручную применяет правила к группе.
 
 ## Files And Cleanup
 

@@ -44,3 +44,11 @@ class CliTests(unittest.TestCase):
 
         self.assertIn("doctor", output.getvalue())
         self.assertIn("config-show", output.getvalue())
+        self.assertIn("rules-init", output.getvalue())
+        self.assertIn("rules-list", output.getvalue())
+        self.assertIn("rules-run", output.getvalue())
+
+    def test_rules_run_missing_group_returns_error(self) -> None:
+        code = main(["rules-run", "missing", "--dry-run"])
+
+        self.assertEqual(code, 1)

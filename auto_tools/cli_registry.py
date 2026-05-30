@@ -5,7 +5,7 @@ import textwrap
 from pathlib import Path
 
 from . import __version__
-from .commands import backups, documents, duplicates, everyday, files, inspector, manifest, notes, ocr, system, text, timer
+from .commands import backups, documents, duplicates, everyday, files, inspector, manifest, notes, ocr, rules, system, text, timer
 
 
 class HelpFormatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
@@ -84,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def register_commands(subparsers: argparse._SubParsersAction) -> None:
     register_system_commands(subparsers)
+    register_rules_commands(subparsers)
     register_file_commands(subparsers)
     register_document_commands(subparsers)
     register_maintenance_commands(subparsers)
@@ -129,6 +130,42 @@ def register_system_commands(subparsers: argparse._SubParsersAction) -> None:
     config_init_parser.add_argument("--force", action="store_true", help="Overwrite an existing config file.")
     config_init_parser.add_argument("--dry-run", action="store_true", help="Preview without writing.")
     config_init_parser.set_defaults(func=system.config_init)
+
+
+def register_rules_commands(subparsers: argparse._SubParsersAction) -> None:
+    rules_init_parser = subparsers.add_parser(
+        "rules-init",
+        help="Create or preview an automation rules example.",
+        description="Write an example automation section for auto-tools.toml. Use --dry-run to preview safely.",
+        epilog="Examples:\n  auto-tools rules-init --dry-run\n  auto-tools rules-init --output .\\auto-tools.toml",
+        formatter_class=HelpFormatter,
+    )
+    rules_init_parser.add_argument("--output", type=Path, help="Path to write the automation example.")
+    rules_init_parser.add_argument("--force", action="store_true", help="Overwrite an existing file.")
+    rules_init_parser.add_argument("--dry-run", action="store_true", help="Preview without writing.")
+    rules_init_parser.set_defaults(func=rules.rules_init)
+
+    rules_list_parser = subparsers.add_parser(
+        "rules-list",
+        help="List configured automation rules.",
+        description="Show all automation groups or one selected group from the active config.",
+        epilog="Examples:\n  auto-tools rules-list\n  auto-tools rules-list downloads",
+        formatter_class=HelpFormatter,
+    )
+    rules_list_parser.add_argument("group", nargs="?", help="Optional automation group name.")
+    rules_list_parser.set_defaults(func=rules.rules_list)
+
+    rules_run_parser = subparsers.add_parser(
+        "rules-run",
+        help="Run automation rules for a folder group.",
+        description="Apply configured rules manually. Use --dry-run first to preview moves.",
+        epilog='Examples:\n  auto-tools rules-run downloads --dry-run\n  auto-tools rules-run downloads --limit 20',
+        formatter_class=HelpFormatter,
+    )
+    rules_run_parser.add_argument("group", help="Automation group name, for example downloads.")
+    rules_run_parser.add_argument("--dry-run", action="store_true", help="Preview moves without changing files.")
+    rules_run_parser.add_argument("--limit", type=int, help="Maximum number of matching files to process.")
+    rules_run_parser.set_defaults(func=rules.rules_run)
 
 
 def register_file_commands(subparsers: argparse._SubParsersAction) -> None:

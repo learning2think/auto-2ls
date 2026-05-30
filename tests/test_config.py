@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from auto_tools.config import ENV_CONFIG, load_config, write_default_config
+from auto_tools.config import ENV_CONFIG, load_config, parse_config, write_default_config
 
 
 class ConfigTests(unittest.TestCase):
@@ -54,3 +54,53 @@ downloads = "~/Downloads"
 
             with self.assertRaises(FileExistsError):
                 write_default_config(config_path)
+
+    def test_parses_automation_group(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_path = Path(temp_dir) / "auto-tools.toml"
+            config_path.write_text(
+                """
+[automation.downloads]
+source = "downloads"
+recursive = true
+
+[[automation.downloads.rules]]
+name = "Images"
+extensions = ["jpg", ".png"]
+name_contains = "photo"
+older_than_days = 3
+target = "pictures"
+action = "move"
+""",
+                encoding="utf-8",
+            )
+
+            config = parse_config(config_path)
+            group = config.automation["downloads"]
+            rule = group.rules[0]
+
+            self.assertEqual(group.source, (config_path.parent / "downloads").resolve())
+            self.assertTrue(group.recursive)
+            self.assertEqual(rule.extensions, [".jpg", ".png"])
+            self.assertEqual(rule.name_contains, "photo")
+            self.assertEqual(rule.older_than_days, 3)
+            self.assertEqual(rule.target, (config_path.parent / "pictures").resolve())
+
+    def test_rejects_unknown_automation_action(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_path = Path(temp_dir) / "auto-tools.toml"
+            config_path.write_text(
+                """
+[automation.downloads]
+source = "downloads"
+
+[[automation.downloads.rules]]
+name = "Bad"
+target = "trash"
+action = "delete"
+""",
+                encoding="utf-8",
+            )
+
+            with self.assertRaises(ValueError):
+                parse_config(config_path)

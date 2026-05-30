@@ -49,6 +49,8 @@ def smoke(_: argparse.Namespace) -> int:
         [sys.executable, "-B", "-m", "auto_tools", "doctor"],
         [sys.executable, "-B", "-m", "auto_tools", "config-init", "--dry-run"],
         [sys.executable, "-B", "-m", "auto_tools", "config-show"],
+        [sys.executable, "-B", "-m", "auto_tools", "rules-init", "--dry-run"],
+        [sys.executable, "-B", "-m", "auto_tools", "rules-list"],
     ]
     for command in commands:
         code = _run(command)

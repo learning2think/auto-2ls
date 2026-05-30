@@ -25,7 +25,7 @@ auto-tools --help
 python scripts/dev.py check
 ```
 
-## 5 Главных Сценариев
+## 6 Главных Сценариев
 
 ### 1. Безопасно разобрать Downloads
 
@@ -40,7 +40,15 @@ python -m auto_tools sort-files "C:\Users\acer\Downloads"
 python -m auto_tools old-files "C:\Users\acer\Downloads" --days 30 --recursive --dry-run
 ```
 
-### 3. Сделать бэкап и проверить его
+### 3. Запустить правила автоматизации папки
+
+```powershell
+python -m auto_tools rules-init --dry-run
+python -m auto_tools rules-list
+python -m auto_tools rules-run downloads --dry-run
+```
+
+### 4. Сделать бэкап и проверить его
 
 ```powershell
 python -m auto_tools backup "C:\Work\project" "D:\Backups"
@@ -48,14 +56,14 @@ python -m auto_tools manifest-create "C:\Work\project" "D:\Backups\project.json"
 python -m auto_tools manifest-check "D:\Backups\project.json" --folder "C:\Work\project"
 ```
 
-### 4. Вытащить текст из документов
+### 5. Вытащить текст из документов
 
 ```powershell
 python -m auto_tools docx-text "C:\Docs\contract.docx" --output "C:\Docs\contract.txt"
 python -m auto_tools ocr "C:\Scans\page.jpg" --output "C:\Scans\page.txt"
 ```
 
-### 5. Проверить окружение и конфиг
+### 6. Проверить окружение и конфиг
 
 ```powershell
 python -m auto_tools doctor
@@ -98,6 +106,23 @@ extensions = [".txt", ".md", ".py", ".json"]
 downloads = "~/Downloads"
 work = "~/Documents"
 screenshots = "~/Pictures/Screenshots"
+
+[automation.downloads]
+source = "~/Downloads"
+recursive = false
+
+[[automation.downloads.rules]]
+name = "Images"
+extensions = [".jpg", ".jpeg", ".png", ".webp"]
+target = "~/Pictures/Inbox"
+action = "move"
+
+[[automation.downloads.rules]]
+name = "Archives"
+extensions = [".zip", ".rar", ".7z"]
+older_than_days = 7
+target = "D:/Archive/Downloads"
+action = "move"
 ```
 
 Явные аргументы CLI имеют приоритет над конфигом.
@@ -105,6 +130,7 @@ screenshots = "~/Pictures/Screenshots"
 ## Безопасность
 
 - Массовые операции поддерживают `--dry-run`, если могут изменить много файлов.
+- Для правил автоматизации сначала используй `rules-run GROUP --dry-run`.
 - Удаление выполняется только через явный флаг `--delete`.
 - Команды показывают таблицу планируемых изменений и блок `Summary`.
 - Имена создаваемых файлов защищены от случайного перезаписывания там, где это нужно.
@@ -129,6 +155,9 @@ python -m auto_tools --no-color folder-report "C:\Users\acer\Downloads"
 | `config-init` | Создать стартовый `auto-tools.toml`. |
 | `config-show` | Показать активную конфигурацию. |
 | `config-path` | Показать пути конфигурации. |
+| `rules-init` | Создать или показать пример automation-правил. |
+| `rules-list` | Показать группы и правила автоматизации. |
+| `rules-run` | Вручную применить правила к группе папок. |
 | `sort-files` | Разобрать файлы по категориям. |
 | `rename` | Массово переименовать файлы. |
 | `clean-empty` | Удалить пустые папки. |
